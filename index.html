@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Instrument Editor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page-shell">
+    <nav class="manager-tabs" aria-label="Database">
+      <button class="manager-tab is-active" type="button" aria-current="page">Database Lagu</button>
+    </nav>
+    <section class="card saved-songs-card manager-tab-panel" id="database-panel">
+      <div class="section-heading">
+        <div class="saved-songs-heading-group">
+          <p class="section-kicker">DATABASE LAGU</p>
+          <div class="saved-songs-title-row"><h2>Lagu tersimpan</h2><div class="saved-songs-heading-actions"><button class="button button-secondary" id="refresh-songs" type="button">Perbarui daftar</button></div></div>
+        </div>
+      </div>
+      <div class="manager-search-row">
+        <label class="field song-search-field"><span>Cari lagu</span><input id="song-search" type="search" placeholder="Cari judul, kategori, atau nomor"></label>
+        <select id="category-filter" class="manager-category-filter" aria-label="Filter kategori lagu"><option value="ALL">Semua</option><option value="PS">Psallo</option><option value="NR">NR</option><option value="SP">Tambahan (SP)</option><option value="ZR">Zangkoor (ZR)</option><option value="KMR">Kaum Muda (KMR)</option><option value="SM">Sekolah Minggu (SM)</option><option value="OTH">Other (OTH)</option></select>
+        <select id="sort-filter" class="manager-category-filter" aria-label="Urutkan lagu"><option value="RECENT">Urutan awal</option><option value="NUMBER_ASC">Nomor A-Z</option><option value="NUMBER_DESC">Nomor Z-A</option><option value="TITLE_ASC">Judul A-Z</option><option value="TITLE_DESC">Judul Z-A</option><option value="LAST_UPDATE">Last update</option></select>
+      </div>
+      <div class="manager-list-toolbar"><p id="list-status" class="manager-list-status" role="status" aria-live="polite">Memuat daftar lagu…</p></div>
+      <div id="song-list" class="manager-song-list" aria-live="polite"></div>
+    </section>
+    <footer class="app-footer"><div class="app-credit"><span class="app-credit-name">Instrument Editor</span><span>Created by Riky Jo @2026</span></div></footer>
+  </main>
+
+  <dialog id="instrument-dialog" class="instrument-dialog" aria-labelledby="dialog-title">
+    <form id="instrument-form" class="instrument-dialog-content">
+      <header class="song-form-dialog-header"><div><p class="section-kicker">PENGATURAN INSTRUMEN</p><h2 id="dialog-title">Instrumen lagu</h2><p id="dialog-song-title" class="dialog-song-title"></p></div><button id="close-dialog" class="song-form-dialog-close" type="button" aria-label="Tutup">×</button></header>
+      <div class="instrument-dialog-body">
+        <p class="instrument-help">Partitur selalu tersedia dan tidak dapat diubah. Instrumen lain dapat ditambah, diganti namanya, atau dihapus.</p>
+        <p id="instrument-options-status" class="instrument-options-status" role="status" aria-live="polite">Memuat daftar instrumen…</p>
+        <div id="instrument-rows" class="instrument-rows"></div>
+        <section id="instrument-inline-preview" class="instrument-inline-preview" hidden aria-live="polite">
+          <div class="instrument-inline-preview-heading"><p id="instrument-inline-preview-name"></p><button id="close-instrument-inline-preview" class="button button-secondary" type="button">Tutup gambar</button></div>
+          <img id="instrument-inline-preview-image" alt="Pratinjau gambar instrumen">
+        </section>
+        <button id="add-instrument" class="button button-secondary add-instrument-button" type="button">+ Tambah instrumen</button>
+      </div>
+      <footer class="instrument-dialog-footer"><p id="form-status" role="status" aria-live="polite"></p><div class="form-actions"><button id="cancel-dialog" class="button button-secondary" type="button">Batal</button><button id="save-instruments" class="button button-primary" type="submit">Simpan instrumen</button></div></footer>
+    </form>
+  </dialog>
+  <dialog id="score-preview-dialog" class="score-preview-dialog" aria-labelledby="score-preview-title">
+    <section class="score-preview-frame">
+      <header class="score-preview-header">
+        <div><p class="section-kicker">PRATINJAU PARTITUR</p><h2 id="score-preview-title"></h2></div>
+        <button id="close-score-preview" class="song-form-dialog-close" type="button" aria-label="Tutup pratinjau">×</button>
+      </header>
+      <nav id="score-instrument-tabs" class="score-instrument-tabs" aria-label="Pilih instrumen"></nav>
+      <div id="score-preview-content" class="score-preview-content"></div>
+      <footer class="score-preview-footer"><button id="previous-score-page" class="button button-secondary" type="button">‹ Sebelumnya</button><span id="score-page-status" aria-live="polite"></span><button id="next-score-page" class="button button-secondary" type="button">Berikutnya ›</button></footer>
+    </section>
+  </dialog>
+  <template id="instrument-row-template">
+    <div class="instrument-row">
+      <label class="field instrument-name-field"><span>Nama instrumen</span><select class="instrument-name" required aria-label="Pilih nama instrumen"><option value="">Pilih instrumen</option></select></label>
+      <div class="instrument-existing-images" aria-label="Gambar partitur yang tersimpan"></div>
+      <label class="field instrument-image-field"><span>Gambar partitur <b class="image-required-mark" hidden>*</b></span><input class="instrument-image" type="file" accept="image/*" multiple><small class="image-help"></small></label>
+      <button class="icon-button remove-instrument" type="button" aria-label="Hapus instrumen" title="Hapus instrumen">×</button>
+    </div>
+  </template>
+  <script src="script.js" defer></script>
+</body>
+</html>
