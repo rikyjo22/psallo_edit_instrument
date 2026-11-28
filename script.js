@@ -188,7 +188,7 @@
   }
 
   function updateInstrumentRow(row) {
-    const isNew = !row.dataset.originalName;
+    const isNew = !row.querySelector('.instrument-name').dataset.originalName;
     row.classList.toggle('is-new', isNew);
     const imageInput = row.querySelector('.instrument-image');
     imageInput.required = isNew;
@@ -202,13 +202,40 @@
     input.dataset.originalName = name;
     populateInstrumentSelect(input, name);
     updateInstrumentRow(node);
-    node.querySelector('.remove-instrument').addEventListener('click', () => node.remove());
+    const imageInput = node.querySelector('.instrument-image');
+    const previews = node.querySelector('.instrument-existing-images');
+    const clearSelectedPreviews = () => {
+      (node._selectedPreviewUrls || []).forEach((url) => URL.revokeObjectURL(url));
+      node._selectedPreviewUrls = [];
+      previews.replaceChildren();
+    };
+    imageInput.addEventListener('change', () => {
+      clearSelectedPreviews();
+      [...imageInput.files].forEach((file, index) => {
+        const url = URL.createObjectURL(file);
+        node._selectedPreviewUrls.push(url);
+        const preview = document.createElement('button');
+        preview.type = 'button';
+        preview.className = 'instrument-image-thumbnail';
+        preview.setAttribute('aria-label', `Lihat gambar pilihan ${index + 1}`);
+        preview.title = file.name;
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = url;
+        preview.append(image);
+        preview.addEventListener('click', () => showInlineInstrumentPreview({ url }, input.value, index));
+        previews.append(preview);
+      });
+    });
+    node.querySelector('.remove-instrument').addEventListener('click', () => {
+      clearSelectedPreviews();
+      node.remove();
+    });
     input.addEventListener('change', () => {
       if (instrumentsLoaded && !input.value) formStatus.textContent = 'Pilih nama instrumen dari daftar.';
     });
     const existingScoreFiles = name && currentSong?.images?.[name];
     if (Array.isArray(existingScoreFiles) && existingScoreFiles.length) {
-      const previews = node.querySelector('.instrument-existing-images');
       existingScoreFiles.forEach((file, index) => {
         if (!scoreImageCandidates(file).length) return;
         const preview = document.createElement('button');
@@ -483,15 +510,14 @@
     const instruments = {};
     try {
       for (const input of inputs) {
-        if (input.dataset.originalName) continue;
         const imageInput = input.closest('.instrument-row').querySelector('.instrument-image');
         const files = [...imageInput.files];
-        if (!files.length) {
+        if (!input.dataset.originalName && !files.length) {
           formStatus.textContent = `Pilih setidaknya satu gambar partitur untuk ${input.value}.`;
           imageInput.focus();
           return;
         }
-        instruments[input.value] = await Promise.all(files.map(readImageFile));
+        if (files.length) instruments[input.value] = await Promise.all(files.map(readImageFile));
       }
     } catch (error) {
       formStatus.textContent = error.message || 'Gambar partitur tidak dapat dibaca.';
@@ -575,11 +601,13 @@
   form.addEventListener('submit', save);
   list.addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
-    if (!button) return;
-    const song = songs.find((item) => String(item.id) === button.dataset.songId);
+    const row = event.target.closest('.manager-song-row');
+    const songId = button?.dataset.songId || row?.dataset.songId;
+    if (!songId) return;
+    const song = songs.find((item) => String(item.id) === songId);
     if (!song) return;
-    if (button.dataset.action === 'edit') openEditor(song);
-    else if (button.dataset.action === 'preview') openScorePreview(song);
+    if (button?.dataset.action === 'edit') openEditor(song);
+    else openScorePreview(song);
   });
   list.addEventListener('scroll', () => {
     if (renderedCount >= visibleSongs.length) return;
