@@ -19,14 +19,9 @@
   <main class="page-shell">
     <nav class="manager-tabs" aria-label="Database">
       <button class="manager-tab is-active" type="button" aria-current="page">Database Lagu</button>
+      <button class="button button-secondary manager-refresh-button" id="refresh-songs" type="button">Perbarui daftar</button>
     </nav>
     <section class="card saved-songs-card manager-tab-panel" id="database-panel">
-      <div class="section-heading">
-        <div class="saved-songs-heading-group">
-          <p class="section-kicker">DATABASE LAGU</p>
-          <div class="saved-songs-title-row"><h2>Lagu tersimpan</h2><div class="saved-songs-heading-actions"><button class="button button-secondary" id="refresh-songs" type="button">Perbarui daftar</button></div></div>
-        </div>
-      </div>
       <div class="manager-search-row">
         <label class="field song-search-field"><span>Cari lagu</span><input id="song-search" type="search" placeholder="Cari judul, kategori, atau nomor"></label>
         <label class="field manager-filter-field"><span>Buku lagu</span><select id="category-filter" class="manager-category-filter" aria-label="Filter buku lagu"><option value="ALL">Semua</option><option value="PS">Psallo</option><option value="NR">NR</option><option value="SP">Tambahan (SP)</option><option value="ZR">Zangkoor (ZR)</option><option value="KMR">Kaum Muda (KMR)</option><option value="SM">Sekolah Minggu (SM)</option><option value="OTH">Other (OTH)</option></select></label>
