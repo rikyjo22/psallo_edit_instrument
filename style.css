@@ -173,7 +173,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .instrument-dialog-footer p{margin:0;color:#748078;font-size:11px}
 .instrument-dialog-footer p:empty{display:none}
 .manager-song-actions{align-items:center}
-#song-list{height:min(42dvh,360px);min-height:min(42dvh,360px);max-height:min(42dvh,360px);flex:0 0 min(42dvh,360px);align-content:start;overflow-y:auto}
+#song-list{height:auto;min-height:0;max-height:none;flex:1 1 auto;align-content:start;overflow-y:auto}
 .manager-song-preview-button{display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer}
 .manager-song-preview-button:hover .manager-song-title{color:var(--green)}
 .score-preview-dialog{width:min(calc(100% - 28px),1000px);max-width:none;max-height:min(94dvh,1000px);border:0;border-radius:16px;background:transparent;padding:0;color:#25332a;box-shadow:0 24px 90px #0b20163d}
