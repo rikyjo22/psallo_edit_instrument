@@ -185,7 +185,7 @@ body{height:100vh;height:100dvh;overflow:hidden}
 .score-instrument-tabs{display:flex;flex:none;gap:7px;overflow-x:auto;padding:11px 16px;border-bottom:1px solid #e6ebe5}
 .score-instrument-tab{flex:none;border:1px solid #d7e4d8;border-radius:8px;background:#f7faf6;padding:8px 12px;color:#42634e;font-size:11px;font-weight:700;cursor:pointer}
 .score-instrument-tab[aria-pressed=true]{border-color:var(--green);background:var(--green);color:#fff}
-.score-preview-content{display:grid;min-height:160px;flex:1;place-items:center;overflow:auto;background:#f1f3f0;padding:12px}
+.score-preview-content{display:grid;min-height:160px;flex:1;place-items:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;background:#f1f3f0;padding:12px}
 .score-preview-image{display:block;width:auto;max-width:100%;height:auto;max-height:68dvh;object-fit:contain;background:white;box-shadow:0 2px 14px #172a1b20}
 .score-preview-empty{margin:0;color:#748078;font-size:13px;text-align:center}
 .score-preview-footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid #e6ebe5}

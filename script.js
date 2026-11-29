@@ -377,6 +377,9 @@
       image.className = 'score-preview-image';
       image.alt = `Partitur ${activeScoreInstrument}, halaman ${activeScorePage + 1}`;
       image.loading = 'lazy';
+      image.addEventListener('load', () => {
+        image.dataset.baseWidth = String(image.getBoundingClientRect().width);
+      }, { once: true });
       setImageSourceWithFallback(image, file, () => {
         const empty = document.createElement('p');
         empty.className = 'score-preview-empty';
@@ -389,6 +392,34 @@
     document.getElementById('previous-score-page').disabled = activeScorePage <= 0;
     document.getElementById('next-score-page').disabled = activeScorePage >= files.length - 1;
   }
+
+  // Keep two-finger zoom inside the score preview and resize only the score image.
+  let scorePinchStartDistance = 0;
+  let scorePinchStartWidth = 0;
+  scoreContent.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 2) return;
+    const image = scoreContent.querySelector('.score-preview-image');
+    if (!image) return;
+    event.preventDefault();
+    const [first, second] = event.touches;
+    scorePinchStartDistance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+    scorePinchStartWidth = image.getBoundingClientRect().width;
+    image.style.maxWidth = 'none';
+    image.style.maxHeight = 'none';
+  }, { passive: false });
+  scoreContent.addEventListener('touchmove', (event) => {
+    if (event.touches.length !== 2 || !scorePinchStartDistance) return;
+    const image = scoreContent.querySelector('.score-preview-image');
+    if (!image) return;
+    event.preventDefault();
+    const [first, second] = event.touches;
+    const distance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+    const scale = Math.max(0.5, Math.min(5, distance / scorePinchStartDistance));
+    image.style.width = `${scorePinchStartWidth * scale}px`;
+  }, { passive: false });
+  scoreContent.addEventListener('touchend', (event) => {
+    if (event.touches.length < 2) scorePinchStartDistance = 0;
+  });
 
   function openScorePreview(song, preferredInstrument = '', preferredPage = 0) {
     activeScoreSong = song;
