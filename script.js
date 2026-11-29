@@ -9,6 +9,7 @@
   const search = document.getElementById('song-search');
   const category = document.getElementById('category-filter');
   const sort = document.getElementById('sort-filter');
+  const instrumentFilter = document.getElementById('instrument-filter');
   const dialog = document.getElementById('instrument-dialog');
   const rows = document.getElementById('instrument-rows');
   const form = document.getElementById('instrument-form');
@@ -59,6 +60,8 @@
 
   function rebuildSongSearchIndex() {
     songSearchIndex = new WeakMap();
+    const selectedInstrument = instrumentFilter.value;
+    const instrumentOptions = new Map();
     songs.forEach((song) => {
       const searchableFields = [
         song.category, song.number, song.title, song.key, song.genre,
@@ -66,7 +69,16 @@
         instrumentNames(song).join(' ')
       ];
       songSearchIndex.set(song, normalize(searchableFields.join(' ')));
+      instrumentNames(song).forEach((name) => {
+        const key = normalize(name);
+        if (key && !instrumentOptions.has(key)) instrumentOptions.set(key, name);
+      });
     });
+    instrumentFilter.replaceChildren(new Option('Semua', 'ALL'));
+    [...instrumentOptions.values()]
+      .sort((first, second) => normalize(first) === 'partitur' ? -1 : normalize(second) === 'partitur' ? 1 : first.localeCompare(second, 'id', { sensitivity: 'base' }))
+      .forEach((name) => instrumentFilter.add(new Option(name, name)));
+    if ([...instrumentFilter.options].some((option) => option.value === selectedInstrument)) instrumentFilter.value = selectedInstrument;
   }
 
   function renderList(reset = true) {
@@ -78,6 +90,7 @@
     const query = normalize(search.value.trim());
     const filtered = songs.filter((song) => {
       if (category.value !== 'ALL' && song.category !== category.value) return false;
+      if (instrumentFilter.value !== 'ALL' && !instrumentNames(song).some((name) => normalize(name) === normalize(instrumentFilter.value))) return false;
       return matchesSearchText(songSearchIndex.get(song) || '', query);
     });
     const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
@@ -97,7 +110,7 @@
       empty.className = 'manager-empty';
       empty.textContent = songs.length ? 'Tidak ada lagu yang cocok.' : 'Database lagu kosong.';
       list.append(empty);
-      status.textContent = songs.length ? 'Tidak ada hasil.' : '0 lagu ditemukan.';
+      status.textContent = '0 Lagu ditemukan.';
       return;
     }
     const fragment = document.createDocumentFragment();
@@ -140,7 +153,7 @@
     }
     renderedCount = end;
     list.append(fragment);
-    status.textContent = `${visibleSongs.length} lagu ditemukan${renderedCount < visibleSongs.length ? ` · menampilkan ${renderedCount}` : ''}.`;
+    status.textContent = `${visibleSongs.length} Lagu ditemukan${renderedCount < visibleSongs.length ? ` · menampilkan ${renderedCount}` : ''}.`;
   }
 
   function loadSongs(force = false) {
@@ -363,6 +376,7 @@
   }
 
   function renderScorePage() {
+    resetScoreTransform();
     const files = activeScoreSong?.images?.[activeScoreInstrument] || [];
     const file = files[activeScorePage];
     const candidates = scoreImageCandidates(file);
@@ -377,9 +391,6 @@
       image.className = 'score-preview-image';
       image.alt = `Partitur ${activeScoreInstrument}, halaman ${activeScorePage + 1}`;
       image.loading = 'lazy';
-      image.addEventListener('load', () => {
-        image.dataset.baseWidth = String(image.getBoundingClientRect().width);
-      }, { once: true });
       setImageSourceWithFallback(image, file, () => {
         const empty = document.createElement('p');
         empty.className = 'score-preview-empty';
@@ -393,33 +404,69 @@
     document.getElementById('next-score-page').disabled = activeScorePage >= files.length - 1;
   }
 
-  // Keep two-finger zoom inside the score preview and resize only the score image.
-  let scorePinchStartDistance = 0;
-  let scorePinchStartWidth = 0;
-  scoreContent.addEventListener('touchstart', (event) => {
-    if (event.touches.length !== 2) return;
+  // Match Song Book: transform only the score image, keeping viewer controls fixed.
+  let scoreZoom = 1;
+  let scorePanX = 0;
+  let scorePanY = 0;
+  let scorePinchStart = null;
+  let scorePanStart = null;
+  const applyScoreTransform = () => {
     const image = scoreContent.querySelector('.score-preview-image');
     if (!image) return;
-    event.preventDefault();
-    const [first, second] = event.touches;
-    scorePinchStartDistance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
-    scorePinchStartWidth = image.getBoundingClientRect().width;
-    image.style.maxWidth = 'none';
-    image.style.maxHeight = 'none';
-  }, { passive: false });
-  scoreContent.addEventListener('touchmove', (event) => {
-    if (event.touches.length !== 2 || !scorePinchStartDistance) return;
+    image.style.setProperty('--score-zoom', String(scoreZoom));
+    image.style.setProperty('--score-pan-x', `${scorePanX}px`);
+    image.style.setProperty('--score-pan-y', `${scorePanY}px`);
+  };
+  const resetScoreTransform = () => {
+    scoreZoom = 1;
+    scorePanX = 0;
+    scorePanY = 0;
+    scorePinchStart = null;
+    scorePanStart = null;
+    applyScoreTransform();
+  };
+  scoreDialog.addEventListener('touchstart', (event) => {
+    if (event.target.closest('button')) return;
     const image = scoreContent.querySelector('.score-preview-image');
     if (!image) return;
-    event.preventDefault();
-    const [first, second] = event.touches;
-    const distance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
-    const scale = Math.max(0.5, Math.min(5, distance / scorePinchStartDistance));
-    image.style.width = `${scorePinchStartWidth * scale}px`;
+    if (event.touches.length === 2) {
+      event.preventDefault();
+      const [first, second] = event.touches;
+      scorePinchStart = {
+        distance: Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY),
+        zoom: scoreZoom,
+        panX: scorePanX,
+        panY: scorePanY
+      };
+      scorePanStart = null;
+    } else if (event.touches.length === 1 && scoreZoom > 1.001 && event.target === image) {
+      event.preventDefault();
+      const touch = event.touches[0];
+      scorePanStart = { x: touch.clientX, y: touch.clientY, panX: scorePanX, panY: scorePanY };
+    }
   }, { passive: false });
-  scoreContent.addEventListener('touchend', (event) => {
-    if (event.touches.length < 2) scorePinchStartDistance = 0;
+  scoreDialog.addEventListener('touchmove', (event) => {
+    const image = scoreContent.querySelector('.score-preview-image');
+    if (!image) return;
+    if (scorePinchStart && event.touches.length === 2) {
+      event.preventDefault();
+      const [first, second] = event.touches;
+      const distance = Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY);
+      scoreZoom = Math.max(1, Math.min(5, scorePinchStart.zoom * distance / Math.max(scorePinchStart.distance, 1)));
+      applyScoreTransform();
+    } else if (scorePanStart && event.touches.length === 1 && scoreZoom > 1.001) {
+      event.preventDefault();
+      const touch = event.touches[0];
+      scorePanX = scorePanStart.panX + touch.clientX - scorePanStart.x;
+      scorePanY = scorePanStart.panY + touch.clientY - scorePanStart.y;
+      applyScoreTransform();
+    }
+  }, { passive: false });
+  scoreDialog.addEventListener('touchend', (event) => {
+    if (event.touches.length < 2) scorePinchStart = null;
+    if (!event.touches.length) scorePanStart = null;
   });
+  scoreDialog.addEventListener('touchcancel', resetScoreTransform, { passive: true });
 
   function openScorePreview(song, preferredInstrument = '', preferredPage = 0) {
     activeScoreSong = song;
@@ -649,7 +696,7 @@
     if (isBookNumberSearchQuery(query)) sort.value = 'NUMBER_ASC';
     renderList();
   });
-  [category, sort].forEach((control) => control.addEventListener('change', () => renderList()));
+  [category, sort, instrumentFilter].forEach((control) => control.addEventListener('change', () => renderList()));
   document.getElementById('refresh-songs').addEventListener('click', () => loadSongs(true));
 
   try {
