@@ -3,6 +3,7 @@
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbz3aMkgQWSpfnkuMoViwicrNYJ69OQuTbNGcWosrT7j5_shw6BvhoV6KM3RibjjRMc_YQ/exec';
   const CACHE_KEY = 'instrument-editor:songs:v1';
+  const INSTRUMENT_CACHE_KEY = 'instrument-editor:instruments:v1';
   const PAGE_SIZE = 70;
   const list = document.getElementById('song-list');
   const status = document.getElementById('list-status');
@@ -29,6 +30,7 @@
   let availableInstruments = [];
   let instrumentsLoaded = false;
   let instrumentLoadFailed = false;
+  let pendingInstrumentFilterOptions = null;
   let songSearchIndex = new WeakMap();
   let activeScoreSong = null;
   let activeScoreInstrument = '';
@@ -62,6 +64,12 @@
     songSearchIndex = new WeakMap();
     const selectedInstrument = instrumentFilter.value;
     const instrumentOptions = new Map();
+    // Include the spreadsheet's instrument catalog as well as instruments
+    // already attached to songs, so catalog entries remain selectable.
+    [...availableInstruments, ...songs.flatMap(instrumentNames)].forEach((name) => {
+      const key = normalize(name);
+      if (key && !instrumentOptions.has(key)) instrumentOptions.set(key, name);
+    });
     songs.forEach((song) => {
       const searchableFields = [
         song.category, song.number, song.title, song.key, song.genre,
@@ -69,15 +77,13 @@
         instrumentNames(song).join(' ')
       ];
       songSearchIndex.set(song, normalize(searchableFields.join(' ')));
-      instrumentNames(song).forEach((name) => {
-        const key = normalize(name);
-        if (key && !instrumentOptions.has(key)) instrumentOptions.set(key, name);
-      });
     });
-    instrumentFilter.replaceChildren(new Option('Semua', 'ALL'));
-    [...instrumentOptions.values()]
-      .sort((first, second) => normalize(first) === 'partitur' ? -1 : normalize(second) === 'partitur' ? 1 : first.localeCompare(second, 'id', { sensitivity: 'base' }))
-      .forEach((name) => instrumentFilter.add(new Option(name, name)));
+    const options = [...instrumentOptions.values()].map((name) => new Option(name, name));
+    if (document.activeElement === instrumentFilter) {
+      pendingInstrumentFilterOptions = options;
+      return;
+    }
+    instrumentFilter.replaceChildren(new Option('Semua', 'ALL'), ...options);
     if ([...instrumentFilter.options].some((option) => option.value === selectedInstrument)) instrumentFilter.value = selectedInstrument;
   }
 
@@ -282,9 +288,16 @@
         delete window.SongBookCallbacks[callbackName];
         script.remove();
         if (result && result.ok && Array.isArray(result.instruments)) {
-          availableInstruments = result.instruments.filter((name) => normalize(name) !== 'partitur');
+          const updatedInstruments = result.instruments
+            .filter((name) => typeof name === 'string' && normalize(name) !== 'partitur');
+          const instrumentsChanged = JSON.stringify(updatedInstruments) !== JSON.stringify(availableInstruments);
+          availableInstruments = updatedInstruments;
           instrumentsLoaded = true;
           instrumentLoadFailed = false;
+          if (instrumentsChanged) {
+            try { localStorage.setItem(INSTRUMENT_CACHE_KEY, JSON.stringify(availableInstruments)); } catch (_) { /* storage can be unavailable */ }
+            rebuildSongSearchIndex();
+          }
         } else {
           instrumentLoadFailed = true;
         }
@@ -697,7 +710,22 @@
     renderList();
   });
   [category, sort, instrumentFilter].forEach((control) => control.addEventListener('change', () => renderList()));
+  instrumentFilter.addEventListener('blur', () => {
+    if (!pendingInstrumentFilterOptions) return;
+    const selectedInstrument = instrumentFilter.value;
+    instrumentFilter.replaceChildren(new Option('Semua', 'ALL'), ...pendingInstrumentFilterOptions);
+    pendingInstrumentFilterOptions = null;
+    if ([...instrumentFilter.options].some((option) => option.value === selectedInstrument)) instrumentFilter.value = selectedInstrument;
+  });
   document.getElementById('refresh-songs').addEventListener('click', () => loadSongs(true));
+
+  try {
+    const cachedInstruments = JSON.parse(localStorage.getItem(INSTRUMENT_CACHE_KEY) || '[]');
+    if (Array.isArray(cachedInstruments)) {
+      availableInstruments = cachedInstruments.filter((name) => typeof name === 'string' && normalize(name) !== 'partitur');
+    }
+  } catch (_) { /* ignore malformed or unavailable local cache */ }
+  if (availableInstruments.length) rebuildSongSearchIndex();
 
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
