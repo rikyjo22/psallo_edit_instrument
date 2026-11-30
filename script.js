@@ -60,6 +60,13 @@
     return ['Partitur', ...names.filter((name) => normalize(name) !== 'partitur')];
   }
 
+  function listedInstrumentNames(song) {
+    const images = song.images && typeof song.images === 'object' ? song.images : {};
+    return Object.entries(images)
+      .filter(([, files]) => Array.isArray(files) ? files.length > 0 : Boolean(files))
+      .map(([name]) => name);
+  }
+
   function rebuildSongSearchIndex() {
     songSearchIndex = new WeakMap();
     const selectedInstrument = instrumentFilter.value;
@@ -96,7 +103,7 @@
     const query = normalize(search.value.trim());
     const filtered = songs.filter((song) => {
       if (category.value !== 'ALL' && song.category !== category.value) return false;
-      if (instrumentFilter.value !== 'ALL' && !instrumentNames(song).some((name) => normalize(name) === normalize(instrumentFilter.value))) return false;
+      if (instrumentFilter.value !== 'ALL' && !listedInstrumentNames(song).some((name) => normalize(name) === normalize(instrumentFilter.value))) return false;
       return matchesSearchText(songSearchIndex.get(song) || '', query);
     });
     const collator = new Intl.Collator('id', { numeric: true, sensitivity: 'base' });
@@ -143,7 +150,7 @@
       }
       const meta = document.createElement('p');
       meta.className = 'manager-song-meta';
-      meta.textContent = instrumentNames(song).join(' · ');
+      meta.textContent = listedInstrumentNames(song).join(' · ');
       info.append(title, meta);
       const actions = document.createElement('div');
       actions.className = 'manager-song-actions';
@@ -376,6 +383,13 @@
     ].filter(Boolean))];
   }
 
+  function scoreFilesFor(song, instrumentName) {
+    const images = song?.images && typeof song.images === 'object' ? song.images : {};
+    const entry = Object.entries(images).find(([name]) => normalize(name) === normalize(instrumentName));
+    if (!entry || !entry[1]) return [];
+    return Array.isArray(entry[1]) ? entry[1] : [entry[1]];
+  }
+
   function setImageSourceWithFallback(imageElement, file, onFailure = null) {
     const candidates = scoreImageCandidates(file);
     let index = 0;
@@ -390,7 +404,7 @@
 
   function renderScorePage() {
     resetScoreTransform();
-    const files = activeScoreSong?.images?.[activeScoreInstrument] || [];
+    const files = scoreFilesFor(activeScoreSong, activeScoreInstrument);
     const file = files[activeScorePage];
     const candidates = scoreImageCandidates(file);
     scoreContent.replaceChildren();
@@ -485,12 +499,14 @@
     activeScoreSong = song;
     const images = song.images && typeof song.images === 'object' ? song.images : {};
     const instruments = Object.entries(images)
-      .filter(([, files]) => Array.isArray(files) && files.length)
+      .map(([name, files]) => [name, Array.isArray(files) ? files : files ? [files] : []])
+      .filter(([, files]) => files.length)
       .sort(([first], [second]) => {
         if (normalize(first) === 'partitur') return -1;
         if (normalize(second) === 'partitur') return 1;
         return first.localeCompare(second, 'id', { sensitivity: 'base' });
       });
+    if (!instruments.some(([name]) => normalize(name) === 'partitur')) instruments.unshift(['Partitur', []]);
     scoreTabs.replaceChildren();
     document.getElementById('score-preview-title').textContent = `${song.category || ''} ${song.number || ''} · ${song.title || ''}`;
     if (!instruments.length) {
@@ -686,7 +702,7 @@
     if (activeScorePage > 0) { activeScorePage -= 1; renderScorePage(); }
   });
   document.getElementById('next-score-page').addEventListener('click', () => {
-    const pageCount = activeScoreSong?.images?.[activeScoreInstrument]?.length || 0;
+    const pageCount = scoreFilesFor(activeScoreSong, activeScoreInstrument).length;
     if (activeScorePage < pageCount - 1) { activeScorePage += 1; renderScorePage(); }
   });
   form.addEventListener('submit', save);

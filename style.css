@@ -135,7 +135,6 @@ body{height:100vh;height:100dvh;overflow:hidden}
 #database-panel #manager-song-list .manager-song-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #database-panel #manager-song-list .manager-song-meta{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.25}
 @media(max-width:600px){#database-panel #manager-song-list{grid-auto-rows:96px}#database-panel #manager-song-list .manager-song-row{height:96px;min-height:96px;max-height:96px}#database-panel #manager-song-list .manager-song-meta{-webkit-line-clamp:1;line-clamp:1;white-space:nowrap}}
-
 /* Instrument editor: keep the familiar Song Manager layout, with a focused dialog. */
 .instrument-dialog{width:min(100% - 32px,560px);max-width:none;max-height:min(90dvh,760px);border:0;border-radius:16px;background:transparent;padding:0;color:#25332a;box-shadow:0 24px 90px #0b20163d}
 .instrument-dialog::backdrop{background:#101b15a6;backdrop-filter:blur(3px)}
